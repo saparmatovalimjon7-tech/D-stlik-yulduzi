@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Do'stlik Yulduzi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:linear-gradient(#0b1030,#27195c) fixed;color:#fff;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:16px}
+.sky{position:relative;height:190px}
+.s{position:absolute;font-size:30px;color:#4a4f7a;transform:translate(-50%,-50%);transition:.5s}
+.s.on{color:#ffd54a;text-shadow:0 0 14px #ffd54a;font-size:38px}
+h1{font-size:24px;margin:8px 0 14px}
+p{opacity:.85;margin-bottom:14px}
+button,input{display:block;width:100%;max-width:420px;margin:10px auto;padding:15px;border-radius:14px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font-size:17px}
+button.main{background:#ffd54a;color:#1a1340;font-weight:700;border:0}
+button.ok{background:#1f9d63}
+button.no{background:#c2415a}
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+<div id="app"></div>
+<script>
+const BOT = "dostlik_yulduzi_bot";
+const Q = [
+ ["Eng yoqtirgan faslim?", ["Bahor","Yoz","Kuz","Qish"]],
+ ["Eng yoqtirgan taomim?", ["Osh","Somsa","Lag'mon","Burger"]],
+ ["Nimani ko'proq ichaman?", ["Choy","Qahva","Sharbat","Suv"]],
+ ["Bo'sh vaqtimda nima qilaman?", ["Uxlayman","Telefon o'ynayman","Sport qilaman","Do'stlar bilan yuraman"]],
+ ["Qaysi rangni yoqtiraman?", ["Qora","Oq","Ko'k","Qizil"]],
+ ["Qayerga borishni orzu qilaman?", ["Dubay","Istanbul","Tokio","Parij"]],
+ ["Men qanaqa odamman?", ["Tong odami","Tun odami","Ikkalasi ham","Doim uyqudaman"]],
+ ["Xafa bo'lsam nima qilaman?", ["Jim yuraman","Musiqa eshitaman","Ovqat yeyman","Do'stimga aytaman"]],
+ ["Qaysi sovg'a menga yoqadi?", ["Telefon","Kiyim","Kitob","Pul"]],
+ ["Yangi yilni qanday kutaman?", ["Oilam bilan","Do'stlar bilan","Ko'chada","Uxlab"]]
+];
+const POS = [[10,70],[20,35],[31,65],[40,22],[50,52],[60,20],[69,62],[79,32],[90,68],[50,85]];
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const $ = id => document.getElementById(id);
+function stars(list) {
+  $("sky").innerHTML = "";
+  POS.forEach(([x, y], i) => {
+    const s = document.createElement("span");
+    s.className = "s" + (list[i] ? " on" : "");
+    s.style.left = x + "%"; s.style.top = y + "%";
+    s.textContent = "★";
+    $("sky").appendChild(s);
+  });
+}
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text; if (cls) e.className = cls;
+  $("app").appendChild(e); return e;
+}
+function clear() { $("app").innerHTML = ""; window.scrollTo(0, 0); }
+
+// Havola formati: 10 ta javob raqami + ism (base64url)
+function encode(ans, name) {
+  const bytes = new TextEncoder().encode(name);
+  const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return ans.join("") + b64;
+}
+function decode(code) {
+  try {
+    if (!/^[0-3]{10}[A-Za-z0-9_-]+$/.test(code)) return null;
+    const bin = atob(code.slice(10).replace(/-/g,"+").replace(/_/g,"/"));
+    const name = new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    return { ans: [...code.slice(0,10)].map(Number), name };
+  } catch (e) { return null; }
+}
+
+function home() {
+  clear(); stars([]);
+  el("h1", "Do'stlik Yulduzi ✨");
+  el("p", "10 ta savol: do'stlaring seni qanchalik biladi?");
+  const inp = el("input", ""); inp.placeholder = "Ismingiz"; inp.maxLength = 20;
+  el("button", "Boshlash", "main").onclick = () => {
+    const name = inp.value.trim();
+    if (!name) { inp.focus(); return; }
+    create(name, []);
+  };
+}
+function create(name, ans) {
+  const i = ans.length;
+  if (i === Q.length) return share(name, ans);
+  clear(); stars(ans.map(() => true));
+  el("p", (i + 1) + " / " + Q.length);
+  el("h1", Q[i][0]);
+  Q[i][1].forEach((t, k) => el("button", t).onclick = () => create(name, [...ans, k]));
+}
+function share(name, ans) {
+  clear(); stars(ans.map(() => true));
+  const link = "https://t.me/" + BOT + "?startapp=" + encode(ans, name);
+  el("h1", "Yulduzlar tayyor! 🌟");
+  el("p", "Havolani do'stlaringga yubor.");
+  el("button", "Do'stlarga yuborish", "main").onclick = () => {
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+      "&text=" + encodeURIComponent("Meni qanchalik bilasan? ✨");
+    if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
+  };
+  const copy = el("button", "Havoladan nusxa olish");
+  copy.onclick = () => navigator.clipboard.writeText(link)
+    .then(() => copy.textContent = "Nusxa olindi ✅")
+    .catch(() => el("p", link).style.wordBreak = "break-all");
+}
+function guess(data, i, res) {
+  clear(); stars(res);
+  if (i === Q.length) {
+    const n = res.filter(Boolean).length;
+    el("h1", n + " / 10 yulduz ⭐");
+    el("p", n >= 8 ? "Haqiqiy do'st ekansan!" : n >= 5 ? "Yomon emas!" : "Ko'proq gaplashish kerak ekan 🙂");
+    el("p", "Natijani skrinshot qilib " + data.name + "ga yubor.");
+    el("button", "O'zim ham yarataman", "main").onclick = home;
+    return;
+  }
+  el("p", data.name + " haqida · " + (i + 1) + " / " + Q.length);
+  el("h1", Q[i][0]);
+  const btns = Q[i][1].map(t => el("button", t));
+  btns.forEach((b, k) => b.onclick = () => {
+    btns.forEach(x => x.disabled = true);
+    const right = k === data.ans[i];
+    btns[data.ans[i]].className = "ok";
+    if (!right) b.className = "no";
+    res[i] = right; stars(res);
+    setTimeout(() => guess(data, i + 1, res), 1000);
+  });
+}
+
+const params = new URLSearchParams(location.search);
+const code = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
+  || params.get("tgWebAppStartParam") || params.get("startapp");
+const data = code && decode(code);
+if (data) guess(data, 0, []); else home();
+</script>
+</body>
+</html>
