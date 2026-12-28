@@ -1,1 +1,1 @@
-# D-stlik-yulduzi
+# Dõstlik yulduzi
