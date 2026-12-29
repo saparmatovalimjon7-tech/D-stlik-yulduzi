@@ -54,6 +54,10 @@ button.edit{background:none;border:0;opacity:.8;font-size:15px}
 #app.card button.no{background:#c2415a}
 #app.card button#snd,#snd{position:fixed;right:12px;bottom:12px;z-index:10;width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:22px;background:#1a1340cc}
 #app.card button#shape,#shape{position:fixed;left:12px;bottom:12px;z-index:10;width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:22px;background:#1a1340cc}
+textarea{display:block;width:100%;max-width:420px;margin:10px auto;padding:12px;border-radius:14px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font:16px inherit;min-height:80px}
+.row{max-width:420px;margin:6px auto;padding:10px 14px;border-radius:12px;background:#ffffff14;display:flex;justify-content:space-between}
+#app.card button.gift,button.gift{font-size:70px;background:none;border:0;box-shadow:none;animation:shake 1s ease-in-out infinite}
+@keyframes shake{20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(6deg)}}
 .deco{font-size:30px;letter-spacing:12px;margin:18px 0 4px}
 </style>
 </head>
@@ -163,7 +167,7 @@ try { shape = Number(localStorage.getItem("shape")) || 0; } catch (e) {}
 if (!SHAPES[shape]) shape = 0;
 POS = SHAPES[shape][1];
 let litBefore = [];
-const DEFAULTS = Q.map(q => q[1]);
+const DEFAULTS = Q.map(q => [...q]);
 const tg = window.Telegram && window.Telegram.WebApp;
 let changed = false;
 if (tg) { tg.ready(); tg.expand(); }
@@ -239,7 +243,7 @@ function decode(code) {
 
 function home() {
   clear(); stars([]);
-  DEFAULTS.forEach((o, i) => Q[i][1] = o); changed = false;
+  DEFAULTS.forEach((d, i) => [Q[i][0], Q[i][1]] = d); changed = false;
   el("h1", "Do'stlik Yulduzi ✨");
   el("p", "10 ta savol: do'stlaring seni qanchalik biladi?");
   const inp = el("input", ""); inp.placeholder = "Ismingiz"; inp.maxLength = 20;
@@ -248,6 +252,7 @@ function home() {
     if (!name) { inp.focus(); return; }
     create(name, []);
   };
+  if (tg && tg.initData) el("button", "🏆 Reytingim").onclick = board;
 }
 function create(name, ans) {
   const i = ans.length;
@@ -255,15 +260,18 @@ function create(name, ans) {
   clear(); stars(ans.map(() => true));
   header(i, "");
   Q[i][1].forEach((t, k) => el("button", t).onclick = () => create(name, [...ans, k]));
-  el("button", "✏️ Variantlarni o'zgartirish", "edit").onclick = () => edit(name, ans);
+  el("button", "✏️ Savol va variantlarni o'zgartirish", "edit").onclick = () => edit(name, ans);
 }
 function edit(name, ans) {
   const i = ans.length;
   clear();
-  el("h1", Q[i][0]);
+  el("p", "Savol:");
+  const question = el("input", ""); question.value = Q[i][0]; question.maxLength = 80;
+  el("p", "Javoblar:");
   const inputs = Q[i][1].map(t => { const x = el("input", ""); x.value = t; x.maxLength = 30; return x; });
   el("button", "Saqlash", "main").onclick = () => {
     Q[i][1] = inputs.map((x, k) => x.value.trim() || Q[i][1][k]);
+    Q[i][0] = question.value.trim() || Q[i][0];
     changed = true;
     create(name, ans);
   };
@@ -273,7 +281,7 @@ async function finish(name, ans) {
   clear(); el("p", "Saqlanmoqda...");
   try {
     const r = await fetch(SERVER + "/quiz", { method: "POST",
-      body: JSON.stringify({ initData: tg.initData, options: Q.map(q => q[1]) }) }).then(r => r.json());
+      body: JSON.stringify({ initData: tg.initData, questions: Q.map(q => q[0]), options: Q.map(q => q[1]) }) }).then(r => r.json());
     if (!r.ok) throw 0;
     share(name, ans, "k" + r.id + "_");
   } catch (e) {
@@ -299,6 +307,48 @@ function share(name, ans, quiz) {
     .then(() => copy.textContent = "Nusxa olindi ✅")
     .catch(() => el("p", link).style.wordBreak = "break-all");
 }
+const post = (path, body) => fetch(SERVER + path, { method: "POST",
+  body: JSON.stringify({ initData: tg.initData, ...body }) }).then(r => r.json());
+const MEDALS = ["🥇", "🥈", "🥉"];
+function table(list) {
+  list.forEach((f, i) => {
+    const row = el("div", "", "row");
+    [(MEDALS[i] || i + 1 + ".") + " " + f.name, f.score + "/10"].forEach(t =>
+      row.appendChild(document.createElement("span")).textContent = t);
+  });
+}
+async function board() {
+  clear(); stars([]); el("h1", "🏆 Reytingim"); const info = el("p", "Yuklanmoqda...");
+  try {
+    const r = await post("/board", {});
+    if (!r.ok) throw 0;
+    info.textContent = r.list.length ? "Seni eng yaxshi biladiganlar:" : "Hali hech kim o'ynamagan. Havolani yubor!";
+    table(r.list);
+  } catch (e) { info.textContent = "Reytingni Telegram ichida oching yoki keyinroq urinib ko'ring."; }
+  el("button", "⬅️ Orqaga").onclick = home;
+}
+function gift(n) {
+  const box = el("button", "🎁", "gift");
+  const hint = el("p", "Sovg'ani ochish uchun bos!");
+  box.onclick = () => {
+    const prize = n >= 8 ? ["👑", "Oltin do'st toji!"] : n >= 5 ? ["🍫", "Shirin shokolad!"] : ["🧦", "Iliq paypoq 🙂"];
+    box.textContent = prize[0]; box.style.animation = "pop .7s"; box.onclick = null;
+    hint.textContent = "Sovg'ang: " + prize[1];
+  };
+}
+function wish() {
+  if (!tg || !tg.initData) return;
+  const text = el("textarea", ""); text.maxLength = 200;
+  text.placeholder = "💌 " + data.name + "ga Yangi yil tilaging...";
+  const btn = el("button", "Tilakni yuborish");
+  btn.onclick = () => {
+    if (!text.value.trim()) return text.focus();
+    btn.disabled = true;
+    post("/wish", { text: text.value.trim() })
+      .then(r => { btn.textContent = r.ok ? "Tilak yuborildi 💌" : "Yuborib bo'lmadi"; })
+      .catch(() => { btn.textContent = "Qayta urinish"; btn.disabled = false; });
+  };
+}
 function send(picks, box) {
   if (!tg || !tg.initData) return;
   fetch(API, { method: "POST", body: JSON.stringify({ initData: tg.initData, picks }) })
@@ -313,6 +363,8 @@ function guess(data, i, res, picks = []) {
     el("h1", n + " / 10 yulduz ⭐");
     el("p", n >= 8 ? "Haqiqiy do'st ekansan!" : n >= 5 ? "Yomon emas!" : "Ko'proq gaplashish kerak ekan 🙂");
     send(picks, el("p", ""));
+    gift(n);
+    wish();
     el("button", "O'zim ham yarataman", "main").onclick = home;
     return;
   }
@@ -339,6 +391,7 @@ async function load() {
     const r = await fetch(SERVER + "/quiz?id=" + data.id).then(r => r.json());
     if (!r.ok) throw 0;
     r.options.forEach((o, i) => Q[i][1] = o);
+    if (r.questions) r.questions.forEach((t, i) => Q[i][0] = t);
     guess(data, 0, []);
   } catch (e) {
     clear(); el("p", "O'yin yuklanmadi.");
