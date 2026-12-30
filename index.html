@@ -7,6 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+html{background:#27195c}
 body{min-height:100vh;background:linear-gradient(#0b1030,#27195c) fixed;color:#fff;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:16px}
 .sky{position:relative;height:190px}
 .sky{max-width:380px;margin:0 auto}
@@ -58,6 +59,24 @@ textarea{display:block;width:100%;max-width:420px;margin:10px auto;padding:12px;
 .row{max-width:420px;margin:6px auto;padding:10px 14px;border-radius:12px;background:#ffffff14;display:flex;justify-content:space-between}
 #app.card button.gift,button.gift{font-size:70px;background:none;border:0;box-shadow:none;animation:shake 1s ease-in-out infinite}
 @keyframes shake{20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(6deg)}}
+body.room .sky,body.room #shape{display:none}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;margin:10px auto;border:3px solid #ffd54a;border-radius:6px;overflow:hidden}
+.sq{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;min-width:0}
+.sq.light{background:#e8f1ff}.sq.dark{background:#5b7fb5}.sq.sel{background:#ffd54a}
+.sq.hint::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:#1f9d63cc}
+.man{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:inset 0 0 0 4px #0002,0 2px 4px #0008}
+.man.w{background:#fff}.man.b{background:#c2233f}
+.pc{font-size:min(9.5vw,42px);line-height:1;font-variant-emoji:text}
+.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.pc.b{color:#111;text-shadow:0 0 2px #fff8}
+.sky.big{height:300px}
+.ball{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;overflow:hidden;white-space:nowrap;box-shadow:0 0 0 2px #fff8,0 0 12px #000a;animation:pop .7s ease-out;z-index:2}
+.crown{position:absolute;margin:-44px 0 0 -11px;font-size:22px;z-index:3;pointer-events:none}
+#app.card h2{font-size:19px;color:#ffd54a;margin-bottom:8px}
+#app.card button:not(.edit).big{text-align:center;font-weight:700;margin:16px auto 8px}
+#app.card button:not(.edit).insta{background:linear-gradient(90deg,#f09433,#e1306c,#833ab4)}
+#app.card button:not(.edit).gold{background:#ffd54a;color:#1a1340}
+#app.card button:not(.edit).tgs{background:#229ed9}
+.story{display:block;width:100%;max-width:340px;height:auto;margin:10px auto;border-radius:16px}
 .deco{font-size:30px;letter-spacing:12px;margin:18px 0 4px}
 </style>
 </head>
@@ -166,10 +185,10 @@ let shape = 0, POS, lastList = [];
 try { shape = Number(localStorage.getItem("shape")) || 0; } catch (e) {}
 if (!SHAPES[shape]) shape = 0;
 POS = SHAPES[shape][1];
-let litBefore = [];
+let litBefore = [], balls = null;
 const DEFAULTS = Q.map(q => [...q]);
 const tg = window.Telegram && window.Telegram.WebApp;
-let changed = false;
+let changed = false, screenNo = 0;
 if (tg) { tg.ready(); tg.expand(); }
 
 const $ = id => document.getElementById(id);
@@ -198,6 +217,21 @@ function stars(list) {
     add("s" + (list[i] ? (litBefore[i] ? " on" : " on new") : ""));
   });
   litBefore = POS.map((_, i) => !!list[i]);
+  if (!balls) return;
+  sky.className += " big";
+  balls.slice(0, 10).forEach((f, i) => {
+    const [x, y] = POS[[0, 5, 2, 8, 4, 6, 1, 9, 3, 7][i]];
+    const add = (cls, text) => {
+      const e = document.createElement("span");
+      e.className = cls; e.textContent = text; e.style.left = x + "%"; e.style.top = y + "%";
+      sky.appendChild(e); return e;
+    };
+    const b = add("ball", [...f.name].slice(0, 6).join(""));
+    b.style.background = `radial-gradient(circle at 32% 28%,#fff9,${COLORS[i % 5]} 35%,#0006 130%),${COLORS[i % 5]}`;
+    b.style.color = "#1a1340";
+    b.onclick = () => alert(f.name + " — " + f.score + "/10");
+    if (i === 0) add("crown", "👑");
+  });
 }
 $("shape").textContent = SHAPES[shape][0];
 $("shape").onclick = () => {
@@ -221,7 +255,7 @@ function header(i, label) {
   el("p", label + (i + 1) + " / " + Q.length);
   el("h1", Q[i][0]);
 }
-function clear() { $("app").className = ""; $("app").innerHTML = ""; window.scrollTo(0, 0); }
+function clear() { balls = null; screenNo++; $("app").className = ""; $("app").innerHTML = ""; window.scrollTo(0, 0); }
 
 // Havola formati: 10 ta javob raqami + ism (base64url)
 function encode(ans, name) {
@@ -252,29 +286,85 @@ function home() {
     if (!name) { inp.focus(); return; }
     create(name, []);
   };
+  const mine = saved();
+  if (mine) el("button", "⭐ Mening sahifam").onclick = () => myPage(mine);
   if (tg && tg.initData) el("button", "🏆 Reytingim").onclick = board;
+  el("button", "💌 Tabriknoma yuborish").onclick = editCard;
+  homeGames();
+}
+// Almashtirish uchun qo'shimcha savollar
+const BANK = [
+  ["Eng sevimli rangim?", ["Qora","Oq","Ko'k","Qizil"]],
+  ["Qaysi hayvonni yaxshi ko'raman?", ["Mushuk","It","Ot","Qush"]],
+  ["Ko'proq nima ichaman?", ["Choy","Qahva","Sharbat","Gazli ichimlik"]],
+  ["Eng yoqtirgan shirinligim?", ["Shokolad","Muzqaymoq","Tort","Holva"]],
+  ["Qaysi sport menga yoqadi?", ["Futbol","Boks","Suzish","Sport yoqmaydi"]],
+  ["Uxlashdan oldin nima qilaman?", ["Telefon o'ynayman","Kitob o'qiyman","Musiqa eshitaman","Darrov uxlayman"]],
+  ["Jahlim chiqsa nima qilaman?", ["Jim bo'laman","Baqiraman","Yolg'iz qolaman","Tez unutaman"]],
+  ["Qaysi kino janrini yaxshi ko'raman?", ["Komediya","Jangari","Qo'rqinchli","Melodrama"]],
+  ["Menga qaysi sovg'a yoqadi?", ["Pul","Telefon","Kiyim","Kutilmagan syurpriz"]],
+  ["Qayerda yashashni xohlardim?", ["Shaharda","Qishloqda","Tog'da","Chet elda"]],
+  ["Ertalab qanday turaman?", ["Darrov turaman","Budilnikni 5 marta suraman","Onam uyg'otadi","Tushgacha uxlayman"]],
+  ["Eng katta orzuim?", ["Katta uy","Zo'r mashina","Dunyo bo'ylab sayohat","O'z biznesim"]],
+  ["Do'stlar davrasida men kimman?", ["Hazilkash","Jim o'tiruvchi","Yetakchi","Maslahatchi"]],
+  ["Qaysi ijtimoiy tarmoqda ko'p o'tiraman?", ["Telegram","Instagram","TikTok","YouTube"]],
+  ["Nimadan ko'proq qo'rqaman?", ["Balandlik","Qorong'ilik","Hasharotlar","Yolg'izlik"]]
+];
+function swap(i) {
+  const free = BANK.filter(b => Q.every(q => q[0] !== b[0]));
+  const [text, options] = free[Math.floor(Math.random() * free.length)];
+  Q[i][0] = text; Q[i][1] = [...options]; changed = true;
+}
+// Bitta savol ekrani
+function ask(i, name, current, done, again) {
+  header(i, "");
+  Q[i][1].forEach((t, k) => el("button", (current === k ? "✅ " : "") + t).onclick = () => done(k));
+  el("button", "🔄 Boshqa savol").onclick = () => { swap(i); again(null); };
+  el("button", "✏️ O'zim savol yozaman", "edit").onclick = () => edit(i, () => again(null));
 }
 function create(name, ans) {
   const i = ans.length;
   if (i === Q.length) return finish(name, ans);
   clear(); stars(ans.map(() => true));
-  header(i, "");
-  Q[i][1].forEach((t, k) => el("button", t).onclick = () => create(name, [...ans, k]));
-  el("button", "✏️ Savol va variantlarni o'zgartirish", "edit").onclick = () => edit(name, ans);
+  ask(i, name, null, k => create(name, [...ans, k]), () => create(name, ans));
 }
-function edit(name, ans) {
-  const i = ans.length;
+function edit(i, back) {
   clear();
   el("p", "Savol:");
   const question = el("input", ""); question.value = Q[i][0]; question.maxLength = 80;
   el("p", "Javoblar:");
-  const inputs = Q[i][1].map(t => { const x = el("input", ""); x.value = t; x.maxLength = 30; return x; });
+  const inputs = Q[i][1].map(t => { const x = el("input", ""); x.value = t; x.maxLength = 40; return x; });
   el("button", "Saqlash", "main").onclick = () => {
     Q[i][1] = inputs.map((x, k) => x.value.trim() || Q[i][1][k]);
     Q[i][0] = question.value.trim() || Q[i][0];
     changed = true;
-    create(name, ans);
+    back();
   };
+  el("button", "⬅️ Orqaga").onclick = back;
+}
+// Saqlangan javoblarni tahrirlash
+function review(name, ans) {
+  clear(); stars(ans.map(a => a !== null));
+  el("h1", "✏️ Javoblarim");
+  el("p", "O'zgartirmoqchi bo'lgan savolni bos.");
+  Q.forEach((q, i) => {
+    const row = el("button", (i + 1) + ". " + q[0] + "\n" + (ans[i] === null ? "❗ Javobni tanlang" : "👉 " + q[1][ans[i]]));
+    row.style.whiteSpace = "pre-line"; row.style.textAlign = "left";
+    row.onclick = () => one(name, ans, i);
+  });
+  el("button", "💾 Saqlash", "main").onclick = () => {
+    const empty = ans.indexOf(null);
+    if (empty >= 0) return one(name, ans, empty);
+    finish(name, ans);
+  };
+  const mine = saved();
+  if (mine) el("button", "Bekor qilish", "edit").onclick = () => myPage(mine);
+}
+function one(name, ans, i, current = ans[i]) {
+  clear();
+  ask(i, name, current, k => { const next = [...ans]; next[i] = k; review(name, next); },
+    () => { const next = [...ans]; next[i] = null; one(name, next, i, null); });
+  el("button", "⬅️ Ro'yxatga qaytish").onclick = () => review(name, ans);
 }
 async function finish(name, ans) {
   if (!changed) return share(name, ans, "");
@@ -289,23 +379,63 @@ async function finish(name, ans) {
     el("button", "Qayta urinish", "main").onclick = () => finish(name, ans);
   }
 }
+const myId = () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0;
+function saved() {
+  try {
+    const m = JSON.parse(localStorage.getItem("mine"));
+    return m && m.uid === myId() && m.ans.length === Q.length ? m : null;
+  } catch (e) { return null; }
+}
 function share(name, ans, quiz) {
-  clear(); stars(ans.map(() => true));
-  const me = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const link = "https://t.me/" + BOT + "?startapp=" + (me ? "u" + me.id + "_" : "") + quiz + encode(ans, name);
+  const m = { uid: myId(), name, ans, quiz, q: Q.map(q => [q[0], q[1]]) };
+  try { localStorage.setItem("mine", JSON.stringify(m)); } catch (e) {}
   // Natija xabari kelishi uchun botga yozishga ruxsat
+  const me = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (me && !me.allows_write_to_pm && tg.isVersionAtLeast("6.9")) tg.requestWriteAccess();
-  el("h1", "Yulduzlar tayyor! 🌟");
-  el("p", "Havolani do'stlaringga yubor.");
-  el("button", "Do'stlarga yuborish", "main").onclick = () => {
-    const url = "https://t.me/share/url?url=" + encodeURIComponent(link) +
-      "&text=" + encodeURIComponent("Meni qanchalik bilasan? ✨");
+  myPage(m);
+}
+const INVITE = "Meni qanchalik bilasan? ✨";
+function myPage(m) {
+  const link = "https://t.me/" + BOT + "?startapp=" + (m.uid ? "u" + m.uid + "_" : "") + m.quiz + encode(m.ans, m.name);
+  clear(); balls = []; stars(m.ans.map(() => true));
+  const my = screenNo;
+  $("app").className = "card";
+  el("h2", "O'yiningizga taklif qilish uchun bosing 👇");
+  const info = el("p", "Do'stlaring o'ynasa, ismi yulduzda shar bo'lib chiqadi 🎈");
+  el("button", "👥 Telegram guruhga yuborish", "big tgs").onclick = () => {
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(INVITE);
     if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
   };
-  const copy = el("button", "Havoladan nusxa olish");
-  copy.onclick = () => navigator.clipboard.writeText(link)
-    .then(() => copy.textContent = "Nusxa olindi ✅")
-    .catch(() => el("p", link).style.wordBreak = "break-all");
+  const copy = el("button", "📋 Havola", "big");
+  copy.onclick = () => copyText(link).then(ok => {
+    if (ok) copy.textContent = "Olindi ✅"; else el("p", link).style.wordBreak = "break-all";
+  });
+
+  el("button", "✏️ Javoblarimni o'zgartirish", "big").onclick = () => {
+    m.q.forEach((q, i) => [Q[i][0], Q[i][1]] = q);
+    changed = !!m.quiz;
+    review(m.name, [...m.ans]);
+  };
+  el("button", "💌 Tabriknoma yuborish", "big").onclick = editCard;
+  socials();
+  el("button", "🏠 Bosh sahifa va o'yinlar", "edit").onclick = home;
+
+  if (tg && tg.initData) post("/board", {}).then(r => {
+    if (my !== screenNo || !r.ok || !r.list.length) return;
+    balls = r.list; stars(lastList);
+    info.textContent = "Seni eng yaxshi biladigan: 👑 " + r.list[0].name + " — " + r.list[0].score + "/10";
+  }).catch(() => {});
+}
+const copyText = text => Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => true, () => false);
+
+// Bizning sahifalar
+const CHANNEL = "https://t.me/dostlik_y";
+const INSTAGRAM = "https://www.instagram.com/dostlik_yulduzi";
+function socials() {
+  el("button", "📢 Telegram kanalimiz", "big tgs").onclick = () =>
+    tg && tg.initData ? tg.openTelegramLink(CHANNEL) : (location.href = CHANNEL);
+  el("button", "📸 Instagram sahifamiz", "big insta").onclick = () =>
+    tg && tg.initData ? tg.openLink(INSTAGRAM) : (location.href = INSTAGRAM);
 }
 const post = (path, body) => fetch(SERVER + path, { method: "POST",
   body: JSON.stringify({ initData: tg.initData, ...body }) }).then(r => r.json());
@@ -366,6 +496,7 @@ function guess(data, i, res, picks = []) {
     gift(n);
     wish();
     el("button", "O'zim ham yarataman", "main").onclick = home;
+    socials();
     return;
   }
   header(i, data.name + " haqida · ");
@@ -378,6 +509,464 @@ function guess(data, i, res, picks = []) {
     res[i] = right; picks[i] = k; stars(res);
     setTimeout(() => guess(data, i + 1, res, picks), 1000);
   });
+}
+
+// Taxta: 64 katak, 0 = yuqori chap. "w" pastda o'ynaydi. Katta harf = oq.
+const side = p => !p ? null : p === p.toUpperCase() ? "w" : "b";
+const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], LINE = [[1,0],[-1,0],[0,1],[0,-1]];
+const KNIGHT = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+
+/* ---------- SHASHKA (rus shashkasi qoidalari) ---------- */
+function checkersStart() {
+  const b = Array(64).fill("");
+  for (let i = 0; i < 64; i++) {
+    const r = i >> 3, c = i & 7;
+    if ((r + c) % 2) b[i] = r < 3 ? "m" : r > 4 ? "M" : "";
+  }
+  return { b, turn: "w" };
+}
+// Bitta donaning barcha urishlari: har biri to'liq zanjir
+function jumps(b, from, piece, taken) {
+  const out = [], r = from >> 3, c = from & 7, king = piece.toUpperCase() === "K", me = side(piece);
+  for (const [dr, dc] of DIAG) {
+    let y = r + dr, x = c + dc;
+    if (king) while (inside(y, x) && !b[y * 8 + x]) { y += dr; x += dc; }
+    if (!inside(y, x)) continue;
+    const enemy = y * 8 + x;
+    if (side(b[enemy]) === me || !b[enemy] || taken.includes(enemy)) continue;
+    const lands = [];
+    for (let ly = y + dr, lx = x + dc; inside(ly, lx) && !b[ly * 8 + lx]; ly += dr, lx += dc) {
+      lands.push(ly * 8 + lx);
+      if (!king) break;
+    }
+    const chains = [];
+    for (const to of lands) {
+      const crowned = !king && (to >> 3) === (me === "w" ? 0 : 7);
+      const next = crowned ? (me === "w" ? "K" : "k") : piece;
+      const nb = [...b]; nb[from] = ""; nb[to] = next;
+      const more = jumps(nb, to, next, [...taken, enemy]);
+      chains.push({ to, more });
+    }
+    // Damka urishni davom ettira oladigan katakka tushishi shart
+    const must = chains.some(x => x.more.length);
+    for (const { to, more } of chains) {
+      if (must && !more.length) continue;
+      if (!more.length) out.push({ from, path: [to], caps: [enemy] });
+      else for (const m of more) out.push({ from, path: [to, ...m.path], caps: [enemy, ...m.caps] });
+    }
+  }
+  return out;
+}
+function checkersMoves(s) {
+  const caps = [], quiet = [];
+  s.b.forEach((p, i) => {
+    if (side(p) !== s.turn) return;
+    caps.push(...jumps(s.b, i, p, []));
+    const king = p.toUpperCase() === "K";
+    for (const [dr, dc] of DIAG) {
+      if (!king && dr !== (p === "M" ? -1 : 1)) continue;
+      for (let y = (i >> 3) + dr, x = (i & 7) + dc; inside(y, x) && !s.b[y * 8 + x]; y += dr, x += dc) {
+        quiet.push({ from: i, path: [y * 8 + x], caps: [] });
+        if (!king) break;
+      }
+    }
+  });
+  return caps.length ? caps : quiet; // urish majburiy
+}
+function checkersApply(s, m) {
+  const b = [...s.b]; let p = b[m.from]; b[m.from] = "";
+  for (const at of m.path) {
+    if (p === "M" && at >> 3 === 0) p = "K";
+    if (p === "m" && at >> 3 === 7) p = "k";
+  }
+  m.caps.forEach(i => b[i] = "");
+  b[m.path[m.path.length - 1]] = p;
+  return { b, turn: s.turn === "w" ? "b" : "w" };
+}
+function checkersResult(s) {
+  return checkersMoves(s).length ? "" : s.turn === "w" ? "b" : "w";
+}
+
+/* ---------- SHAXMAT ---------- */
+function chessStart() {
+  const back = "rnbqkbnr";
+  return { b: [...back, ..."pppppppp", ...Array(32).fill(""), ..."PPPPPPPP", ...back.toUpperCase()],
+    turn: "w", castle: "KQkq", ep: -1, half: 0 };
+}
+function attacked(b, sq, by) {
+  const r = sq >> 3, c = sq & 7, is = (y, x, types) => {
+    if (!inside(y, x)) return false;
+    const p = b[y * 8 + x];
+    return side(p) === by && types.includes(p.toLowerCase());
+  };
+  const pr = by === "w" ? r + 1 : r - 1;
+  if (is(pr, c - 1, "p") || is(pr, c + 1, "p")) return true;
+  if (KNIGHT.some(([y, x]) => is(r + y, c + x, "n"))) return true;
+  if ([...DIAG, ...LINE].some(([y, x]) => is(r + y, c + x, "k"))) return true;
+  const slide = (dirs, types) => dirs.some(([dr, dc]) => {
+    let y = r + dr, x = c + dc;
+    while (inside(y, x) && !b[y * 8 + x]) { y += dr; x += dc; }
+    return is(y, x, types);
+  });
+  return slide(DIAG, "bq") || slide(LINE, "rq");
+}
+const inCheck = (b, who) => attacked(b, b.indexOf(who === "w" ? "K" : "k"), who === "w" ? "b" : "w");
+function chessPseudo(s) {
+  const out = [], b = s.b, me = s.turn, foe = me === "w" ? "b" : "w";
+  b.forEach((p, i) => {
+    if (side(p) !== me) return;
+    const r = i >> 3, c = i & 7, t = p.toLowerCase();
+    const add = (to, extra) => out.push({ from: i, to, ...extra });
+    if (t === "p") {
+      const d = me === "w" ? -1 : 1;
+      const push = to => (to >> 3 === 0 || to >> 3 === 7) ? [..."qrbn"].forEach(promo => add(to, { promo })) : add(to);
+      if (!b[i + 8 * d]) {
+        push(i + 8 * d);
+        if (r === (me === "w" ? 6 : 1) && !b[i + 16 * d]) add(i + 16 * d, { double: true });
+      }
+      for (const dc of [-1, 1]) {
+        if (!inside(r + d, c + dc)) continue;
+        const to = (r + d) * 8 + c + dc;
+        if (side(b[to]) === foe) push(to);
+        else if (to === s.ep) add(to, { ep: true });
+      }
+      return;
+    }
+    const dirs = t === "n" ? KNIGHT : t === "b" ? DIAG : t === "r" ? LINE : [...DIAG, ...LINE];
+    for (const [dr, dc] of dirs) {
+      for (let y = r + dr, x = c + dc; inside(y, x); y += dr, x += dc) {
+        if (side(b[y * 8 + x]) !== me) add(y * 8 + x);
+        if (b[y * 8 + x] || t === "n" || t === "k") break;
+      }
+    }
+    if (t === "k" && i === (me === "w" ? 60 : 4) && !attacked(b, i, foe)) {
+      const R = me === "w" ? "R" : "r";
+      if (s.castle.includes(me === "w" ? "K" : "k") && b[i + 3] === R && !b[i + 1] && !b[i + 2] &&
+          !attacked(b, i + 1, foe)) add(i + 2, { rook: [i + 3, i + 1] });
+      if (s.castle.includes(me === "w" ? "Q" : "q") && b[i - 4] === R && !b[i - 1] && !b[i - 2] && !b[i - 3] &&
+          !attacked(b, i - 1, foe)) add(i - 2, { rook: [i - 4, i - 1] });
+    }
+  });
+  return out;
+}
+function chessApply(s, m) {
+  const b = [...s.b], me = s.turn;
+  let p = b[m.from];
+  const pawn = p.toLowerCase() === "p", capture = b[m.to] || m.ep;
+  b[m.from] = "";
+  if (m.ep) b[m.to + (me === "w" ? 8 : -8)] = "";
+  if (m.promo) p = me === "w" ? m.promo.toUpperCase() : m.promo;
+  b[m.to] = p;
+  if (m.rook) { b[m.rook[1]] = b[m.rook[0]]; b[m.rook[0]] = ""; }
+  let castle = s.castle;
+  for (const [sq, lost] of [[60,"KQ"],[4,"kq"],[63,"K"],[56,"Q"],[7,"k"],[0,"q"]])
+    if (m.from === sq || m.to === sq) for (const f of lost) castle = castle.replace(f, "");
+  return { b, turn: me === "w" ? "b" : "w", castle,
+    ep: m.double ? (m.from + m.to) / 2 : -1, half: pawn || capture ? 0 : s.half + 1 };
+}
+const chessMoves = s => chessPseudo(s).filter(m => !inCheck(chessApply(s, m).b, s.turn));
+function chessResult(s) {
+  if (!chessMoves(s).length) return inCheck(s.b, s.turn) ? (s.turn === "w" ? "b" : "w") : "draw";
+  const rest = s.b.filter(p => p && p.toLowerCase() !== "k").map(p => p.toLowerCase());
+  if (s.half >= 100 || !rest.length || (rest.length === 1 && "bn".includes(rest[0]))) return "draw";
+  return "";
+}
+
+/* ---------- Xonalar: Sirli Qorbobo, shashka, shaxmat ---------- */
+let pollTimer = null, screen = 0;
+const KINDS = { santa: "🎅 Sirli Qorbobo", checkers: "⚫ Shashka", chess: "♟\uFE0E Shaxmat" };
+const inviteLink = id => "https://t.me/" + BOT + "?startapp=" + id;
+function invite(id, text) {
+  el("button", "📨 Do'stlarni taklif qilish", "main").onclick = () =>
+    tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(inviteLink(id)) + "&text=" + encodeURIComponent(text));
+}
+function leave() { screen++; clearTimeout(pollTimer); document.body.classList.remove("room"); home(); }
+function askWrite() {
+  const u = tg.initDataUnsafe.user;
+  if (u && !u.allows_write_to_pm && tg.isVersionAtLeast("6.9")) tg.requestWriteAccess();
+}
+async function newRoom(kind) {
+  clear(); el("p", "Xona ochilmoqda...");
+  try {
+    askWrite();
+    const r = await post("/room", { action: "create", kind });
+    if (!r.ok) throw 0;
+    openRoom(r.id);
+  } catch (e) { fail("Xona ochilmadi.", () => newRoom(kind)); }
+}
+function fail(text, again) {
+  clear(); el("p", text);
+  el("button", "Qayta urinish", "main").onclick = again;
+  el("button", "🏠 Bosh sahifa").onclick = leave;
+}
+async function openRoom(id) {
+  const my = ++screen;
+  document.body.classList.add("room");
+  clear(); el("p", "Yuklanmoqda...");
+  if (!tg || !tg.initData) return fail("O'yin faqat Telegram ichida ochiladi.", () => openRoom(id));
+  const ui = { id, sel: null, key: "", busy: false };
+  async function refresh(action) {
+    clearTimeout(pollTimer);
+    try {
+      const r = await post("/room", { action: action || "get", id });
+      if (my !== screen) return;
+      if (!r.ok) return fail(r.error || "Xona topilmadi.", () => openRoom(id));
+      ui.room = r;
+      const key = JSON.stringify(r);
+      if (key !== ui.key) { ui.key = key; ui.sel = null; (r.kind === "santa" ? showSanta : showGame)(ui, refresh); }
+    } catch (e) { if (!ui.room) return fail("Internet bilan muammo.", () => openRoom(id)); }
+    if (my === screen) pollTimer = setTimeout(() => document.hidden ? wait() : refresh(), 2500);
+  }
+  function wait() { pollTimer = setTimeout(() => document.hidden ? wait() : refresh(), 2500); }
+  refresh("join");
+}
+function showSanta(ui, refresh) {
+  const r = ui.room;
+  clear(); el("h1", KINDS.santa);
+  if (r.target) {
+    el("p", "Sen sovg'a berasan:");
+    el("h1", "🎁 " + r.target);
+    el("p", "Buni hech kimga aytma! 🤫");
+  } else if (r.drawn) el("p", "Qur'a tashlangan, sen bu guruhda yo'qsan.");
+  else el("p", "Qatnashchilar: " + r.members.length + ". Hamma qo'shilgach, qur'a tashlanadi (kamida 3 kishi).");
+  r.members.forEach(n => el("div", "🎄 " + n, "row"));
+  if (!r.drawn) {
+    invite(r.id, "Sirli Qorbobo o'yiniga qo'shil! 🎅");
+    if (r.owner) el("button", "🎲 Qur'a tashlash").onclick = () => {
+      if (r.members.length < 3) return tg.showAlert("Kamida 3 kishi kerak.");
+      tg.showConfirm("Hamma qo'shildimi? Qur'adan keyin qo'shilib bo'lmaydi.", yes => yes && refresh("draw"));
+    };
+  }
+  el("button", "🏠 Bosh sahifa").onclick = leave;
+}
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+function showGame(ui, refresh) {
+  const r = ui.room, chess = r.kind === "chess", s = r.state;
+  const movesOf = chess ? chessMoves : checkersMoves;
+  const mine = r.players[1] && !r.result && s.turn === r.me;
+  const moves = mine ? movesOf(s) : [];
+  const dest = m => chess ? m.to : m.path[m.path.length - 1];
+  clear(); el("h1", KINDS[r.kind]);
+  const color = c => c === "w" ? "⚪" : "⚫";
+  let status;
+  if (!r.players[1]) status = "Raqib kutilmoqda...";
+  else if (r.result === "draw") status = "🤝 Durang!";
+  else if (r.result) status = r.result === r.me ? "🏆 Sen yutding!" : r.me ? "Yutqazding 🙂" : color(r.result) + " yutdi";
+  else status = mine ? "Sening navbating " + color(r.me) : "Navbat: " + color(s.turn);
+  if (chess && !r.result && inCheck(s.b, s.turn)) status += " · Shoh!";
+  el("p", color("w") + " " + r.players[0] + "  —  " + color("b") + " " + (r.players[1] || "?"));
+  el("p", status);
+  const grid = el("div", "", "grid");
+  const squares = [...Array(64).keys()];
+  if (r.me === "b") squares.reverse();
+  squares.forEach(i => {
+    const cell = document.createElement("div");
+    cell.className = "sq " + (((i >> 3) + (i & 7)) % 2 ? "dark" : "light");
+    if (ui.sel === i) cell.className += " sel";
+    if (moves.some(m => m.from === ui.sel && dest(m) === i)) cell.className += " hint";
+    const p = s.b[i];
+    if (p) {
+      const piece = document.createElement("span");
+      if (chess) { piece.textContent = GLYPH[p.toLowerCase()] + "\uFE0E"; piece.className = "pc " + side(p); }
+      else { piece.className = "man " + side(p); if (p.toLowerCase() === "k") piece.textContent = "👑"; }
+      cell.appendChild(piece);
+    }
+    cell.onclick = () => {
+      if (!mine || ui.busy) return;
+      const found = moves.filter(m => m.from === ui.sel && dest(m) === i);
+      if (found.length) {
+        if (chess && found[0].promo) return promote(ui, found, refresh);
+        return commit(ui, found[0], refresh);
+      }
+      ui.sel = moves.some(m => m.from === i) ? i : null;
+      showGame(ui, refresh);
+    };
+    grid.appendChild(cell);
+  });
+  if (mine && !chess && moves[0] && moves[0].caps.length) el("p", "Urish majburiy!");
+  if (!r.players[1]) invite(r.id, "Men bilan " + (chess ? "shaxmat" : "shashka") + " o'yna! 🎮");
+  if (r.result) el("button", "🔁 Yangi o'yin", "main").onclick = () => newRoom(r.kind);
+  el("button", "🏠 Bosh sahifa").onclick = leave;
+}
+function promote(ui, found, refresh) {
+  clear(); el("h1", "Piyoda nimaga aylansin?");
+  [["q", "Farzin"], ["r", "Rux"], ["b", "Fil"], ["n", "Ot"]].forEach(([p, name]) =>
+    el("button", name).onclick = () => commit(ui, found.find(m => m.promo === p), refresh));
+}
+async function commit(ui, move, refresh) {
+  const r = ui.room, chess = r.kind === "chess";
+  const state = (chess ? chessApply : checkersApply)(r.state, move);
+  const result = (chess ? chessResult : checkersResult)(state);
+  ui.busy = true;
+  r.state = state; r.result = result; ui.sel = null;
+  showGame(ui, refresh);
+  try { await post("/room", { action: "move", id: ui.id, v: r.v, state, result }); } catch (e) {}
+  ui.busy = false; ui.key = "";
+  refresh();
+}
+function homeGames() {
+  Object.keys(KINDS).forEach(k => el("button", KINDS[k]).onclick = () => {
+    if (!tg || !tg.initData) return alert("Bu o'yin Telegram ichida ishlaydi.");
+    newRoom(k);
+  });
+}
+
+/* ---------- Tabriknoma ---------- */
+const THEMES = [["#0b1030","#3b1d6e","🌌 Tun"],["#7a0c1e","#c2233f","❤️ Qizil"],["#06402b","#1f9d63","🎄 Yashil"],
+  ["#0b3d6e","#3aa0d8","❄️ Muz"],["#7b2a6b","#e0668f","🌸 Pushti"],["#1a1a1a","#4a3b12","✨ Qora"]];
+const INKS = ["#ffffff", "#ffd54a", "#ffc2d4", "#b9f6ca"];
+const DECOR = [["🎄","🎁","⛄"],["⭐","✨","🌟"],["❤️","💝","🌹"],["❄️","☃️","🧊"],["🎈","🎉","🎊"],["🍬","🍭","🍫"]];
+const READY = [
+  ["Yangi yil muborak!", "Yangi yilda sog'lik, baxt va omad tilayman. Orzularing ushalsin!"],
+  ["Tug'ilgan kuning bilan!", "Umring uzoq, yuzingda doim tabassum bo'lsin. Seni juda qadrlayman!"],
+  ["Sen eng zo'r do'stsan!", "Yonimda borliging uchun rahmat. Do'stligimiz abadiy bo'lsin!"]
+];
+const CARD_LIMIT = 370; // havolaga sig'adigan hajm
+const packCard = c => [c.title, c.to, c.text, c.from, c.theme, c.ink, c.decor];
+const cardSize = c => new TextEncoder().encode(JSON.stringify(packCard(c))).length;
+function cardCode(c) {
+  const bytes = new TextEncoder().encode(JSON.stringify(packCard(c)));
+  return "c_" + btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function readCard(code) {
+  try {
+    const bin = atob(code.slice(2).replace(/-/g,"+").replace(/_/g,"/"));
+    const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+    const [title, to, text, from] = a.slice(0, 4).map(String);
+    const pick = (v, list) => list[v] ? v : 0;
+    return { title, to, text, from, theme: pick(a[4], THEMES), ink: pick(a[5], INKS), decor: pick(a[6], DECOR) };
+  } catch (e) { return null; }
+}
+// Matnni kenglikka sig'dirib qatorlarga bo'lish
+function wrap(g, text, width) {
+  const lines = [];
+  for (const part of text.split("\n")) {
+    let line = "";
+    for (let word of part.split(" ")) {
+      const next = line ? line + " " + word : word;
+      if (g.measureText(next).width <= width) { line = next; continue; }
+      if (line) lines.push(line);
+      line = "";
+      for (const ch of word) {
+        if (g.measureText(line + ch).width > width) { lines.push(line); line = ""; }
+        line += ch;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function drawCard(canvas, c) {
+  canvas.width = 720; canvas.height = 1000;
+  const g = canvas.getContext("2d"), [a, b] = THEMES[c.theme], set = DECOR[c.decor];
+  const bg = g.createLinearGradient(0, 0, 0, 1000);
+  bg.addColorStop(0, a); bg.addColorStop(1, b);
+  g.fillStyle = bg; g.fillRect(0, 0, 720, 1000);
+  g.fillStyle = "#ffffff99";
+  for (let i = 0; i < 70; i++) { g.beginPath(); g.arc((i * 197) % 720, (i * 353) % 1000, 1 + i % 3, 0, 7); g.fill(); }
+  g.strokeStyle = INKS[c.ink]; g.lineWidth = 6; g.strokeRect(24, 24, 672, 952);
+  g.lineWidth = 2; g.strokeRect(40, 40, 640, 920);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "64px sans-serif"; g.fillStyle = "#fff";
+  [[95,95],[625,95],[95,905],[625,905]].forEach(([x, y], i) => g.fillText(set[i % 2], x, y));
+  g.font = "120px sans-serif"; g.fillText(set[2], 360, 160);
+  // Katta matn sig'masa, harflar kichrayadi
+  const block = (text, y, height, size, weight) => {
+    let lines;
+    for (; size > 14; size -= 2) {
+      g.font = weight + " " + size + "px Georgia, serif";
+      lines = wrap(g, text, 580);
+      if (lines.length * size * 1.3 <= height) break;
+    }
+    g.fillStyle = INKS[c.ink];
+    const top = y + (height - lines.length * size * 1.3) / 2 + size * .65;
+    lines.forEach((l, i) => g.fillText(l, 360, top + i * size * 1.3));
+  };
+  block(c.title, 250, 190, 66, "bold");
+  if (c.to) block(c.to + ",", 450, 70, 44, "italic");
+  block(c.text, 530, 260, 40, "normal");
+  if (c.from) block("— " + c.from, 800, 70, 40, "italic");
+}
+function cardImage(c) {
+  const canvas = document.createElement("canvas"); drawCard(canvas, c);
+  const img = el("img", "", "story"); img.src = canvas.toDataURL("image/jpeg", 0.92);
+  return img;
+}
+function editCard() {
+  clear(); stars([]);
+  let c;
+  try { c = JSON.parse(localStorage.getItem("card")); } catch (e) {}
+  if (!c || !THEMES[c.theme]) c = { title: READY[0][0], to: "", text: READY[0][1], from: "", theme: 0, ink: 0, decor: 0 };
+  el("h1", "💌 Tabriknoma");
+  const canvas = el("canvas", "", "story");
+  const fields = {};
+  const field = (key, label, max, tag) => {
+    el("p", label);
+    const x = el(tag || "input", ""); x.maxLength = max; x.value = c[key];
+    x.oninput = () => { c[key] = x.value; update(); };
+    fields[key] = x;
+  };
+  const choice = (label, key, names) => {
+    const btn = el("button", "");
+    const show = () => btn.textContent = label + ": " + names[c[key]];
+    btn.onclick = () => { c[key] = (c[key] + 1) % names.length; show(); update(); };
+    show();
+  };
+  choice("🎨 Fon", "theme", THEMES.map(t => t[2]));
+  choice("🖍 Yozuv rangi", "ink", ["Oq", "Oltin", "Pushti", "Yashil"]);
+  choice("🎀 Bezak", "decor", DECOR.map(d => d.join("")));
+  let n = 0;
+  el("button", "📝 Tayyor matn tanlash").onclick = () => {
+    n = (n + 1) % READY.length;
+    [c.title, c.text] = READY[n];
+    fields.title.value = c.title; fields.text.value = c.text; update();
+  };
+  field("title", "Sarlavha", 40);
+  field("to", "Kimga (ism)", 25);
+  field("text", "Tabrik matni", 220, "textarea");
+  field("from", "Kimdan", 25);
+  const warn = el("p", "");
+  const send = el("button", "📨 Yuborish", "main");
+  send.onclick = () => {
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink(cardCode(c))) +
+      "&text=" + encodeURIComponent("💌 Senga tabriknoma bor!");
+    if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
+  };
+  el("button", "🖼 Rasm qilib saqlash").onclick = () => saveCard(c);
+  el("button", "🏠 Bosh sahifa").onclick = home;
+  function update() {
+    drawCard(canvas, c);
+    const long = cardSize(c) > CARD_LIMIT;
+    warn.textContent = long ? "Matn juda uzun, biroz qisqartiring." : "";
+    send.disabled = long;
+    try { localStorage.setItem("card", JSON.stringify(c)); } catch (e) {}
+  }
+  update();
+}
+function saveCard(c) {
+  clear();
+  el("p", "Rasmni bosib turib saqlang");
+  const url = cardImage(c).src;
+  const bytes = Uint8Array.from(atob(url.split(",")[1]), ch => ch.charCodeAt(0));
+  const file = new File([bytes], "tabriknoma.jpg", { type: "image/jpeg" });
+  if (navigator.canShare && navigator.canShare({ files: [file] }))
+    el("button", "📤 Rasmni ulashish", "main").onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  el("button", "⬅️ Orqaga").onclick = editCard;
+}
+function showCard(code) {
+  const c = readCard(code);
+  if (!c) return home();
+  clear(); stars([]);
+  const box = el("button", "💌", "gift");
+  const hint = el("p", "Senga tabriknoma bor! Ochish uchun bos.");
+  box.onclick = () => {
+    box.remove(); hint.remove();
+    cardImage(c);
+    el("button", "💌 Men ham yuboraman", "main").onclick = editCard;
+    el("button", "🏠 Bosh sahifa").onclick = home;
+    socials();
+  };
 }
 
 const params = new URLSearchParams(location.search);
@@ -398,7 +987,9 @@ async function load() {
     el("button", "Qayta urinish", "main").onclick = load;
   }
 }
-if (!data) home(); else if (data.id) load(); else guess(data, 0, []);
+if (/^c_[\w-]+$/.test(code || "")) showCard(code);
+else if (/^[sg]_[a-f0-9]{10}$/.test(code || "")) openRoom(code);
+else if (!data) { if (saved()) { home(); myPage(saved()); } else home(); } else if (data.id) load(); else guess(data, 0, []);
 </script>
 </body>
 </html>
