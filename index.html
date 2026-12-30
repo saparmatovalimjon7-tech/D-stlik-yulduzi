@@ -470,6 +470,15 @@ function share(name, ans, quiz) {
   myPage(m);
 }
 const INVITE = "Meni qanchalik bilasan? ✨";
+// Rasm va tugmali taklif; iloji bo'lmasa oddiy havola ulashiladi
+function shareRich(kind, code, text) {
+  const plain = () => {
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink(code)) + "&text=" + encodeURIComponent(text);
+    if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
+  };
+  if (!tg || !tg.initData || !tg.shareMessage || !tg.isVersionAtLeast("8.0")) return plain();
+  post("/share", { kind, code }).then(r => r.ok ? tg.shareMessage(r.id) : plain()).catch(plain);
+}
 function myPage(m) {
   const link = "https://t.me/" + BOT + "?startapp=" + (m.uid ? "u" + m.uid + "_" : "") + m.quiz + encode(m.ans, m.name);
   clear(); balls = []; stars(m.ans.map(() => true));
@@ -477,10 +486,7 @@ function myPage(m) {
   $("app").className = "card";
   el("h2", "O'yiningizga taklif qilish uchun bosing 👇");
   const info = el("p", "Do'stlaring o'ynasa, ismi yulduzda shar bo'lib chiqadi 🎈");
-  el("button", "👥 Telegram guruhga yuborish", "big tgs").onclick = () => {
-    const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(INVITE);
-    if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
-  };
+  el("button", "📨 Do'stlarga yuborish", "big tgs").onclick = () => shareRich("quiz", link.split("startapp=")[1], INVITE);
   const copy = el("button", "📋 Havola", "big");
   copy.onclick = () => copyText(link).then(ok => {
     if (ok) copy.textContent = "Olindi ✅"; else el("p", link).style.wordBreak = "break-all";
@@ -753,8 +759,8 @@ let pollTimer = null, screen = 0;
 const KINDS = { santa: "🎅 Sirli Qorbobo", checkers: "⚫ Shashka", chess: "♟\uFE0E Shaxmat" };
 const inviteLink = id => "https://t.me/" + BOT + "?startapp=" + id;
 function invite(id, text) {
-  el("button", "📨 Do'stlarni taklif qilish", "main").onclick = () =>
-    tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(inviteLink(id)) + "&text=" + encodeURIComponent(text));
+  const kind = id[0] === "s" ? "santa" : /shaxmat/.test(text) ? "chess" : "checkers";
+  el("button", "📨 Do'stlarni taklif qilish", "main").onclick = () => shareRich(kind, id, text);
 }
 function leave() { screen++; clearTimeout(pollTimer); document.body.classList.remove("room"); home(); }
 function askWrite() {
@@ -1103,11 +1109,7 @@ function editCard() {
   field("from", "Kimdan", 25);
   const warn = el("p", "");
   const send = el("button", "📨 Yuborish", "main");
-  send.onclick = () => {
-    const url = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink(cardCode(c))) +
-      "&text=" + encodeURIComponent("💌 Senga tabriknoma bor!");
-    if (tg && tg.initData) tg.openTelegramLink(url); else location.href = url;
-  };
+  send.onclick = () => shareRich("card", cardCode(c), "💌 Senga tabriknoma bor!");
   el("button", "🖼 Rasm qilib saqlash").onclick = () => saveCard(c);
   el("button", "🏠 Bosh sahifa").onclick = home;
   function update() {
