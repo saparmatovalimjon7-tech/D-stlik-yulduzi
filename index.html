@@ -62,7 +62,7 @@ textarea{display:block;width:100%;max-width:420px;margin:10px auto;padding:12px;
 body.room .sky,body.room #shape{display:none}
 .grid{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;margin:10px auto;border:3px solid #ffd54a;border-radius:6px;overflow:hidden}
 .sq{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;min-width:0}
-.sq.light{background:#e8f1ff}.sq.dark{background:#5b7fb5}.sq.sel{background:#ffd54a}
+.sq.light{background:#e8f1ff}.sq.dark{background:#5b7fb5}.sq.last{background:#f4e04d}.sq.sel{background:#ff9f43}
 .sq.hint::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:#1f9d63cc}
 .man{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:inset 0 0 0 4px #0002,0 2px 4px #0008}
 .man.w{background:#fff}.man.b{background:#c2233f}
@@ -77,6 +77,22 @@ body.room .sky,body.room #shape{display:none}
 #app.card button:not(.edit).gold{background:#ffd54a;color:#1a1340}
 #app.card button:not(.edit).tgs{background:#229ed9}
 .story{display:block;width:100%;max-width:340px;height:auto;margin:10px auto;border-radius:16px}
+#app.card button#song,#song{position:fixed;right:68px;bottom:12px;z-index:10;width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:22px;background:#1a1340cc}
+#toast{position:fixed;left:12px;right:12px;bottom:70px;z-index:11;opacity:0;transition:opacity .3s;pointer-events:none;font-size:15px;text-shadow:0 1px 4px #000}
+body{padding-bottom:76px}
+/* Barcha tugmalar bezagi */
+#app:not(.card) button:not(.edit):not(.gift){position:relative;margin:20px auto 10px;padding-top:19px;font-weight:600;border:1px solid #bfe9ff99;background:linear-gradient(135deg,#6a3fd0,#2f7fd6);box-shadow:inset 0 0 14px #cdefff55,0 4px 14px #0006;transition:transform .15s}
+#app:not(.card) button:not(.edit):not(.gift):nth-of-type(3n+2){background:linear-gradient(135deg,#c2355f,#7b3fc0)}
+#app:not(.card) button:not(.edit):not(.gift):nth-of-type(3n){background:linear-gradient(135deg,#127a5b,#1f8fb0)}
+#app:not(.card) button.main:not(.edit){background:linear-gradient(135deg,#ffe98a,#ffb300);color:#1a1340;box-shadow:0 0 18px #ffd54a99}
+#app:not(.card) button:not(.edit):not(.gift):active{transform:scale(.95)}
+#app button:not(.edit):not(.gift)::after{content:"✨";position:absolute;right:12px;top:50%;margin-top:-8px;font-size:15px;pointer-events:none;animation:blink 1.2s infinite alternate}
+#app .two button::after{display:none}
+#app:not(.card) button:not(.edit):not(.gift)::before{content:"";position:absolute;left:-2px;right:-2px;top:-9px;height:21px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 21' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M2 12C2 4 14 2 30 5C45-1 70 0 85 6C100 2 120 1 138 6C160-1 190 0 205 6C225 1 245 2 258 6C278 1 298 4 298 12C298 17 288 16 280 12C270 10 265 20 254 19C244 18 246 11 232 11C215 11 212 16 198 14C185 9 172 11 162 12C150 13 150 21 138 20C128 19 130 11 116 11C98 11 92 17 78 14C66 9 58 11 48 12C38 13 38 19 28 18C20 17 22 11 14 12C7 16 2 17 2 12Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 2px 1px #7cc4ff88)}
+#app button:disabled{opacity:.5}
+#snd,#song,#shape{border:2px solid #ffd54a!important;box-shadow:0 0 14px #ffd54a99!important}
+.spark{position:fixed;z-index:20;pointer-events:none;font-size:16px;margin:-10px;animation:spark .6s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.3) rotate(180deg);opacity:0}}
 .deco{font-size:30px;letter-spacing:12px;margin:18px 0 4px}
 </style>
 </head>
@@ -84,6 +100,8 @@ body.room .sky,body.room #shape{display:none}
 <div class="shoot"></div>
 <div id="timer"></div>
 <button id="snd">🔊</button>
+<button id="song" title="Musiqani almashtirish">🎵</button>
+<div id="toast"></div>
 <button id="shape" title="Shaklni o'zgartirish">❤️</button>
 <div id="lights"></div>
 <div class="sky" id="sky"></div>
@@ -126,31 +144,77 @@ const SONG = [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,
   [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
   [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
   [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,4]];
-let audio, note = 0, when = 0, sound = true;
+// "nota.davomiylik" ko'rinishida: 4 ta bayram kuyi
+const freqOf = n => 440 * 2 ** (((+n.slice(-1) + 1) * 12 + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === "#" ? 1 : 0) - 69) / 12);
+const tune = text => text.split(" ").map(x => { const [n, ...d] = x.split("."); return [freqOf(n), Number(d.join(".") || 1)]; });
+const SONGS = [
+  { name: "🔔 Jingle Bells", beat: .24, notes: SONG },
+  { name: "🎄 We Wish You a Merry Christmas", beat: .34, notes: tune("D4 G4 G4..5 A4..5 G4..5 F#4..5 E4 E4 E4 A4 A4..5 B4..5 A4..5 G4..5 F#4 D4 D4 B4 B4..5 C5..5 B4..5 A4..5 G4 E4 D4..5 D4..5 E4 A4 F#4 G4.2") },
+  { name: "❄️ Deck the Halls", beat: .34, notes: tune("G5.1.5 F5..5 E5 D5 C5 D5 E5 C5 D5..5 E5..5 F5..5 D5..5 E5.1.5 D5..5 C5 B4 C5.2") },
+  { name: "🌙 Silent Night", beat: .38, notes: tune("G4.1.5 A4..5 G4 E4.3 G4.1.5 A4..5 G4 E4.3 D5.2 D5 B4.3 C5.2 C5 G4.3 A4.2 A4 C5.1.5 B4..5 A4 G4.1.5 A4..5 G4 E4.3 A4.2 A4 C5.1.5 B4..5 A4 G4.1.5 A4..5 G4 E4.3 D5.2 D5 F5.1.5 D5..5 B4 C5.3 E5.3 C5 G4 E4 G4.1.5 F4..5 D4 C4.3") }
+];
+let audio, note = 0, when = 0, sound = true, song = 0;
+try { song = Number(localStorage.getItem("song")) || 0; } catch (e) {}
+if (!SONGS[song]) song = 0;
+let music = null;
 function play() {
   if (audio.state !== "running") return;
   if (when < audio.currentTime) when = audio.currentTime + .05;
   while (when < audio.currentTime + .6) {
-    const [freq, beats] = SONG[note];
-    const len = beats * .24;
+    const [freq, beats] = SONGS[song].notes[note];
+    const len = beats * SONGS[song].beat;
     const osc = audio.createOscillator(), vol = audio.createGain();
     osc.type = "triangle"; osc.frequency.value = freq;
     vol.gain.setValueAtTime(.09, when);
     vol.gain.exponentialRampToValueAtTime(.001, when + len * .95);
-    osc.connect(vol).connect(audio.destination);
+    osc.connect(vol).connect(music);
     osc.start(when); osc.stop(when + len);
-    when += len; note = (note + 1) % SONG.length;
+    when += len; note = (note + 1) % SONGS[song].notes.length;
     if (note === 0) when += 1;
   }
+}
+// Musiqani almashtirganda eskisining navbatdagi notalarini o'chirish
+function newChannel() {
+  if (music) music.disconnect();
+  music = audio.createGain(); music.connect(audio.destination);
+  note = 0; when = 0;
+}
+// Tugma bosilgandagi yumshoq "bling" ovozi
+function blip() {
+  if (!sound || !audio) return;
+  const t = audio.currentTime + .01;
+  [[880, 0], [1320, .05]].forEach(([freq, delay]) => {
+    const osc = audio.createOscillator(), vol = audio.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    vol.gain.setValueAtTime(.001, t + delay);
+    vol.gain.exponentialRampToValueAtTime(.12, t + delay + .01);
+    vol.gain.exponentialRampToValueAtTime(.001, t + delay + .14);
+    osc.connect(vol).connect(audio.destination);
+    osc.start(t + delay); osc.stop(t + delay + .15);
+  });
 }
 // Brauzer ovozni faqat birinchi bosishdan keyin ruxsat etadi
 function startMusic() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!sound || !Ctx) return;
-  if (!audio) { audio = new Ctx(); setInterval(play, 150); }
+  if (!audio) { audio = new Ctx(); newChannel(); setInterval(play, 150); }
   if (audio.state !== "running") audio.resume();
 }
-document.addEventListener("click", e => { if (e.target.id !== "snd") startMusic(); });
+// Bosilgan joydan uchqunlar sachraydi
+document.addEventListener("click", e => {
+  if (!e.target.closest("button,.ball") || !e.clientX) return;
+  ["✨","⭐","❄️","✨","🌟","❄️"].forEach((c, i) => {
+    const x = document.createElement("span"), a = i * Math.PI / 3;
+    x.className = "spark"; x.textContent = c;
+    x.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--x:${Math.cos(a) * 55}px;--y:${Math.sin(a) * 55}px`;
+    document.body.appendChild(x); setTimeout(() => x.remove(), 650);
+  });
+}, true);
+document.addEventListener("click", e => {
+  if (e.target.id === "snd") return;
+  startMusic();
+  if (e.target.closest("button,.sq,.ball")) blip();
+});
 document.addEventListener("visibilitychange", () => {
   if (audio) document.hidden ? audio.suspend() : sound && audio.resume();
 });
@@ -158,6 +222,17 @@ document.getElementById("snd").onclick = e => {
   sound = !sound;
   e.target.textContent = sound ? "🔊" : "🔇";
   if (sound) startMusic(); else if (audio) audio.suspend();
+};
+
+let toastTimer;
+document.getElementById("song").onclick = () => {
+  song = (song + 1) % SONGS.length;
+  try { localStorage.setItem("song", song); } catch (e) {}
+  sound = true; document.getElementById("snd").textContent = "🔊";
+  startMusic(); if (audio) newChannel();
+  const t = document.getElementById("toast");
+  t.textContent = SONGS[song].name; t.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, 2000);
 };
 
 // Yangi yilgacha sanoq (telefon vaqti bo'yicha)
@@ -763,6 +838,7 @@ function showGame(ui, refresh) {
   squares.forEach(i => {
     const cell = document.createElement("div");
     cell.className = "sq " + (((i >> 3) + (i & 7)) % 2 ? "dark" : "light");
+    if (s.last && s.last.includes(i)) cell.className += " last";
     if (ui.sel === i) cell.className += " sel";
     if (moves.some(m => m.from === ui.sel && dest(m) === i)) cell.className += " hint";
     const p = s.b[i];
@@ -786,7 +862,7 @@ function showGame(ui, refresh) {
   });
   if (mine && !chess && moves[0] && moves[0].caps.length) el("p", "Urish majburiy!");
   if (!r.players[1]) invite(r.id, "Men bilan " + (chess ? "shaxmat" : "shashka") + " o'yna! 🎮");
-  if (r.result) el("button", "🔁 Yangi o'yin", "main").onclick = () => newRoom(r.kind);
+  if (r.result) el("button", "🔁 Yangi o'yin", "main").onclick = () => ui.bot ? startBot(r.kind, ui.bot) : newRoom(r.kind);
   el("button", "🏠 Bosh sahifa").onclick = leave;
 }
 function promote(ui, found, refresh) {
@@ -796,17 +872,116 @@ function promote(ui, found, refresh) {
 }
 async function commit(ui, move, refresh) {
   const r = ui.room, chess = r.kind === "chess";
-  const state = (chess ? chessApply : checkersApply)(r.state, move);
-  const result = (chess ? chessResult : checkersResult)(state);
+  doMove(ui, move);
+  const state = r.state, result = r.result;
+  ui.sel = null;
+  if (ui.bot) { showGame(ui, refresh); if (!result) botTurn(ui); return; }
   ui.busy = true;
-  r.state = state; r.result = result; ui.sel = null;
   showGame(ui, refresh);
   try { await post("/room", { action: "move", id: ui.id, v: r.v, state, result }); } catch (e) {}
   ui.busy = false; ui.key = "";
   refresh();
 }
+/* ---------- Bot bilan o'ynash ---------- */
+const LEVELS = [["oson", "🙂 Oson"], ["orta", "😎 O'rtacha"], ["qiyin", "🔥 Qiyin"]];
+const VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+// Baho: yurish navbati kimda bo'lsa, o'sha tomon nuqtai nazaridan
+function evaluate(s, chess) {
+  let score = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = s.b[i]; if (!p) continue;
+    const who = side(p), t = p.toLowerCase(), r = i >> 3, c = i & 7;
+    const center = 3.5 - Math.max(Math.abs(r - 3.5), Math.abs(c - 3.5));
+    const forward = who === "w" ? 7 - r : r;
+    let v;
+    if (chess) v = VALUE[t] + (t === "k" ? -center * 6 : center * 8) + (t === "p" ? forward * 6 : 0);
+    else v = t === "k" ? 300 + center * 4 : 100 + forward * 5 + center * 3;
+    score += who === s.turn ? v : -v;
+  }
+  return score;
+}
+const captured = (s, m, chess) => chess ? (s.b[m.to] ? VALUE[s.b[m.to].toLowerCase()] + 1 : m.ep ? 101 : 0) : m.caps.length * 100;
+const ordered = (s, moves, chess) => moves.sort((a, b) => captured(s, b, chess) - captured(s, a, chess));
+function search(s, depth, alpha, beta, ply, ctx) {
+  if (++ctx.nodes % 256 === 0 && Date.now() > ctx.deadline) throw "time";
+  const chess = ctx.chess;
+  let moves = (chess ? chessMoves : checkersMoves)(s);
+  if (!moves.length) return chess && !inCheck(s.b, s.turn) ? 0 : -100000 + ply;
+  if (chess && s.half >= 100) return 0;
+  if (depth <= 0) {
+    // Urishlar tugaguncha davom etamiz, aks holda bot donasini berib qo'yadi
+    if (chess) {
+      const stand = evaluate(s, true);
+      if (!ctx.quiet || depth <= -4 || stand >= beta) return stand;
+      alpha = Math.max(alpha, stand);
+      moves = moves.filter(m => captured(s, m, true));
+    } else if (!ctx.quiet || !moves[0].caps.length || depth <= -8) return evaluate(s, false);
+  }
+  for (const m of ordered(s, moves, chess)) {
+    const v = -search((chess ? chessApply : checkersApply)(s, m), depth - 1, -beta, -alpha, ply + 1, ctx);
+    if (v >= beta) return v;
+    if (v > alpha) alpha = v;
+  }
+  return alpha;
+}
+function botMove(s, chess, level) {
+  const moves = (chess ? chessMoves : checkersMoves)(s);
+  moves.sort(() => Math.random() - 0.5);
+  if (moves.length === 1) return moves[0];
+  if (level === "oson" && Math.random() < 0.4) return moves[Math.floor(Math.random() * moves.length)];
+  const max = level === "oson" ? 1 : level === "orta" ? 2 : chess ? 6 : 10;
+  const ctx = { chess, nodes: 0, quiet: level !== "oson",
+    deadline: Date.now() + (level === "qiyin" ? 1800 : 3000) };
+  let best = ordered(s, moves, chess)[0];
+  for (let depth = 1; depth <= max; depth++) {
+    let top = -Infinity, pick = null;
+    try {
+      for (const m of [best, ...moves.filter(x => x !== best)]) {
+        const v = -search((chess ? chessApply : checkersApply)(s, m), depth - 1, -Infinity, -top, 1, ctx);
+        if (v > top) { top = v; pick = m; }
+      }
+    } catch (e) { if (e !== "time") throw e; break; }
+    best = pick;
+    if (top > 90000) break;
+  }
+  return best;
+}
+function startBot(kind, level) {
+  screen++; clearTimeout(pollTimer);
+  document.body.classList.add("room");
+  const name = LEVELS.find(l => l[0] === level)[1];
+  showGame({ bot: level, sel: null, room: { kind, me: "w", players: ["Sen", "Bot " + name], result: "",
+    state: kind === "chess" ? chessStart() : checkersStart() } }, () => {});
+}
+function botTurn(ui) {
+  const my = screen, r = ui.room, chess = r.kind === "chess";
+  setTimeout(() => {
+    if (my !== screen) return;
+    doMove(ui, botMove(r.state, chess, ui.bot));
+    showGame(ui, () => {});
+  }, 500);
+}
+// Yurishni bajarib, qayerdan qayerga yurilganini eslab qoladi
+function doMove(ui, move) {
+  const r = ui.room, chess = r.kind === "chess";
+  r.state = (chess ? chessApply : checkersApply)(r.state, move);
+  r.state.last = [move.from, chess ? move.to : move.path[move.path.length - 1]];
+  r.result = (chess ? chessResult : checkersResult)(r.state);
+}
+function gameMenu(kind) {
+  clear(); stars([]); el("h1", KINDS[kind]);
+  el("p", "Kim bilan o'ynaysan?");
+  el("button", "👥 Do'st bilan", "main").onclick = () => {
+    if (!tg || !tg.initData) return alert("Do'st bilan o'yin Telegram ichida ishlaydi.");
+    newRoom(kind);
+  };
+  el("p", "🤖 Bot bilan (darajani tanla):");
+  LEVELS.forEach(([level, label]) => el("button", label).onclick = () => startBot(kind, level));
+  el("button", "🏠 Bosh sahifa").onclick = home;
+}
 function homeGames() {
   Object.keys(KINDS).forEach(k => el("button", KINDS[k]).onclick = () => {
+    if (k !== "santa") return gameMenu(k);
     if (!tg || !tg.initData) return alert("Bu o'yin Telegram ichida ishlaydi.");
     newRoom(k);
   });
