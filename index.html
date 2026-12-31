@@ -111,6 +111,30 @@ body{padding-bottom:76px}
 #app.card button#mode,#mode{position:fixed;right:124px;bottom:12px;z-index:10;width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:22px;background:#1a1340cc;border:2px solid #ffd54a;box-shadow:0 0 14px #ffd54a99}
 .fire{position:fixed;width:6px;height:6px;border-radius:50%;z-index:30;pointer-events:none;animation:spark 1.2s ease-out forwards}
 .banner{position:fixed;left:8px;right:8px;top:35%;z-index:31;pointer-events:none;font-size:30px;font-weight:800;color:#ffd54a;text-shadow:0 0 12px #000,0 0 4px #000;animation:pop .8s ease-out}
+.stage{position:relative;max-width:420px;margin:12px auto;padding:30px 0 14px;border-radius:28px;overflow:hidden;border:2px solid #ffd54a88;background:radial-gradient(circle at 50% 35%,#35207a,#140d3a 60%,#080620);box-shadow:0 14px 34px #0007,inset 0 0 40px #7c5cff55}
+.orb{position:relative;width:min(220px,62vw);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;z-index:2;cursor:pointer;background:radial-gradient(circle at 50% 60%,#5b2bbf,#1c0f52 75%);box-shadow:0 0 30px 8px #9a6bff99,0 0 80px 20px #5d3fd366,inset 0 -18px 40px #0009,inset 0 0 26px #c9b2ff;animation:float 3.2s ease-in-out infinite}
+.orb .mist{position:absolute;inset:-20%;border-radius:50%;filter:blur(16px);opacity:.8;background:conic-gradient(#ff5d8f00,#ff5d8fcc,#7c5cff00,#4ec5ffcc,#ff5d8f00,#ffd54a88,#ff5d8f00);animation:spin 9s linear infinite}
+.orb .mist.two2{inset:5%;opacity:.6;animation:spin 5s linear infinite reverse}
+.orb .dust{position:absolute;inset:0}.dust span{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff;animation:dust 1.5s ease-in-out infinite alternate}
+.orb b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px;letter-spacing:2px;color:#fff6c9;text-shadow:0 0 12px #ffd54a,0 0 28px #ff9d00}
+.orb .shine{position:absolute;left:16%;top:9%;width:38%;height:24%;border-radius:50%;background:linear-gradient(#ffffffdd,#ffffff00);transform:rotate(-32deg)}
+.stand{display:block;width:min(220px,62vw);margin:-18px auto 0;position:relative;z-index:3}
+.orbit{position:absolute;left:50%;top:calc(30px + min(110px,31vw));width:0;height:0;animation:spin 12s linear infinite}
+.orbit i{position:absolute;font-style:normal;color:#ffd54a;font-size:20px;text-shadow:0 0 10px #ffd54a}
+.orbit i:nth-child(1){left:-148px}.orbit i:nth-child(2){left:132px}.orbit i:nth-child(3){top:-140px}.orbit i:nth-child(4){top:126px}
+.magic .orb{animation:quake .18s linear infinite;box-shadow:0 0 50px 18px #ffd54acc,0 0 110px 40px #ff5d8f88,inset 0 0 40px #fff}
+.magic .mist{animation-duration:.7s}.magic .orbit{animation-duration:1.4s}
+.fate{margin:40px auto 10px;max-width:420px;padding:44px 16px 18px;position:relative;border-radius:24px;color:#fff;background:linear-gradient(165deg,#2b1d6b,#110b33);border:2px solid #ffd54a;box-shadow:0 0 26px var(--c),inset 0 0 40px #ffffff10;animation:reveal .8s cubic-bezier(.2,1.4,.4,1)}
+.fate .seal{position:absolute;left:50%;top:-34px;width:68px;height:68px;margin-left:-34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 60%);border:3px solid #ffd54a;box-shadow:0 0 18px var(--c)}
+#app .fate h2{margin:0;color:var(--c);font-size:25px}.fate .words{font-size:18px;line-height:1.5}
+.rate{font-size:28px;color:#ffd54a;text-shadow:0 0 10px #ffb300}.rate span{color:#ffffff30;text-shadow:none}
+.chips{display:flex;gap:10px;margin-top:12px}.chips div{flex:1;padding:10px;border-radius:14px;background:#ffffff14;font-size:13px}
+.chips b{display:flex;gap:6px;align-items:center;justify-content:center;font-size:20px;margin-top:4px}.chips i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 8px #fff8}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes dust{from{opacity:.15;transform:translateY(5px)}to{opacity:1;transform:translateY(-5px)}}
+@keyframes quake{25%{transform:translate(4px,-3px)}50%{transform:translate(-4px,2px)}75%{transform:translate(3px,3px)}}
+@keyframes reveal{from{opacity:0;transform:rotateY(90deg) scale(.6)}to{opacity:1;transform:none}}
 /* Kunduzgi rejim */
 html.day{background:#eaf7ff}
 body.day{color:#14213d;background:linear-gradient(#bfe6ff,#f6fcff) fixed}
@@ -433,6 +457,7 @@ function home() {
   const mine = saved();
   if (mine) el("button", "⭐ Mening sahifam").onclick = () => myPage(mine);
   if (tg && tg.initData) el("button", "🏆 Reytingim").onclick = board;
+  el("button", "🔮 2027 bashorati").onclick = oracle;
   el("button", "💌 Tabriknoma yuborish").onclick = editCard;
   homeGames();
   if (tg && tg.initData) el("button", "🥇 Chempionlar").onclick = champions;
@@ -1422,6 +1447,139 @@ function usePack() {
   }
   Q.forEach((q, i) => { q[0] = all[i][0]; q[1] = [...all[i][1]]; });
   changed = true;
+}
+
+/* ---------- 2027 bashorati (hazil uchun) ---------- */
+const FATE = [
+  ["❤️", "Sevgi", "#ff5d8f", [
+    "Bu yil kimdir senga chin dildan mehr ko'rsatadi. E'tiborli bo'l.",
+    "Kutilmagan bir xabar yuragingni tez urdiradi.",
+    "Eski tanishing bilan munosabat butunlay yangicha tus oladi.",
+    "Yaqinlaring bilan eng iliq kunlaring shu yil bo'ladi.",
+    "Kimningdir tabassumi kayfiyatingni yil bo'yi ko'taradi.",
+    "Aytolmay yurgan so'zingni aytishga fursat keladi.",
+    "Kichik bir sovg'a katta muhabbat boshlanishiga sabab bo'ladi."]],
+  ["💰", "Baraka", "#ffc93c", [
+    "Mehnating o'z mevasini beradi: kutilmagan daromad eshik qoqadi.",
+    "Kichik bir g'oyang katta foydaga aylanishi mumkin.",
+    "Yozga borib anchadan beri xohlagan narsangni olasan.",
+    "Saxiy bo'lsang, baraka ikki hissa qaytadi.",
+    "Eski qarz yoki unutilgan pul qaytishi mumkin.",
+    "Tejab yurganing kerakli paytda juda asqotadi.",
+    "Kutilmagan taklif hamyoningni xursand qiladi."]],
+  ["🎓", "Muvaffaqiyat", "#4ade80", [
+    "Uzoq tayyorlangan ishing a'lo natija beradi.",
+    "Yangi hunar o'rganasan va u senga yangi eshik ochadi.",
+    "Seni munosib baholaydigan odam uchraydi.",
+    "Qo'rqib yurgan ishingni boshlaysan va uddalaysan.",
+    "Ismingni yaxshi ish bilan tilga olishadi.",
+    "Bir imtihon yoki sinovdan yorug' yuz bilan o'tasan.",
+    "Sabring g'alabaga aylanadigan yil keldi."]],
+  ["✈️", "Sayohat", "#4ec5ff", [
+    "Sumkangni tayyorla: esda qoladigan safar kutyapti.",
+    "Ko'rmagan shahringga borish imkoni chiqadi.",
+    "Yo'lda uchragan odam yaqin do'stingga aylanadi.",
+    "Tabiat qo'ynidagi bir kun senga yangi kuch beradi.",
+    "Kutilmagan taklif seni uzoqlarga boshlaydi.",
+    "Do'stlar bilan sayrdan yillar davomida eslanadigan xotira qoladi.",
+    "Tog' yoki dengiz seni chorlayapti."]],
+  ["🍀", "Omad", "#b388ff", [
+    "Bir orzuying ro'yobga chiqadi, faqat undan voz kechma.",
+    "Omad eng kutmagan kuningda kulib boqadi.",
+    "Bitta to'g'ri \"ha\" butun yilingni o'zgartiradi.",
+    "Yangi do'stlar va quvonchli uchrashuvlar ko'p bo'ladi.",
+    "Yo'qotgan narsang yoki imkoniyating yana qaytadi.",
+    "To'g'ri vaqtda to'g'ri joyda bo'lasan.",
+    "Tanga tashlasang ham sening tomoning tushadigan yil!"]],
+  ["🤝", "Do'stlik", "#ffa45c", [
+    "Chin do'st kimligini bilib olasan va u yoningda qoladi.",
+    "Uzoqlashgan do'sting yana yozadi.",
+    "Yangi davra senga ikkinchi oiladek bo'ladi.",
+    "Sening bir maslahating do'stingning hayotini o'zgartiradi.",
+    "Eng kulgili xotiralaring shu yil yaraladi."]],
+  ["🏠", "Oila", "#ff8fab", [
+    "Xonadoningga quvonchli xabar kirib keladi.",
+    "Dasturxon atrofida kulgi ko'payadi.",
+    "Yaqinlaring sen bilan faxrlanadigan kun keladi.",
+    "Uyingga yangi, anchadan beri kutilgan narsa keladi.",
+    "Ota-onang duosi ishingni o'ngidan keltiradi."]],
+  ["💼", "Ish va karyera", "#5eead4", [
+    "Yangi taklif keladi: shoshilmay o'ylab, keyin «ha» de.",
+    "Rahbaring yoki ustozing mehnatingni sezadi.",
+    "Hobbing senga daromad keltira boshlaydi.",
+    "Jamoada so'zingni tinglaydigan bo'lishadi.",
+    "O'z ishingni boshlashga birinchi qadamni qo'yasan."]],
+  ["📚", "Bilim", "#93c5fd", [
+    "Bir kitob dunyoqarashingni o'zgartiradi.",
+    "Chet tilida birinchi marta bemalol gaplashasan.",
+    "Qiyin tuyulgan fan birdan tushunarli bo'lib qoladi.",
+    "Zo'r ustoz uchratasan.",
+    "O'rgangan narsang kutilmaganda juda qo'l keladi."]],
+  ["🎁", "Syurpriz", "#f472b6", [
+    "Hech kutmagan odamingdan sovg'a olasan.",
+    "Bir qo'ng'iroq butun haftangni bayramga aylantiradi.",
+    "Tug'ilgan kuning odatdagidan ancha zo'r o'tadi.",
+    "Orzuingdagi buyum kutilmagan yo'l bilan qo'lingga tushadi.",
+    "Bahorda seni chiroyli yangilik kutyapti."]],
+  ["😂", "Hazil", "#a3e635", [
+    "Bu yil ham «dushanbadan boshlayman» deysan... va boshlaysan!",
+    "Telefoningni quvvatlagichsiz qoldirmasang, omad senda.",
+    "Oshni eng ko'p yeydigan mehmon aynan sen bo'lasan.",
+    "Budilnikni bir yilda atigi 1000 marta surasan.",
+    "Muzlatgichni ochib, yana yopasan. Ammo bir kuni ichidan tort chiqadi!"]]
+];
+const LUCKY = [["qizil","#ff4d5e"],["ko'k","#4ea1ff"],["yashil","#3ddc84"],["oltin","#ffd54a"],["binafsha","#b388ff"],["oq","#ffffff"]];
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function oracle() {
+  clear(); document.body.classList.add("room");
+  el("h1", "🔮 2027 bashorati");
+  const stage = el("div", "", "stage");
+  stage.innerHTML = '<div class="orbit"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>' +
+    '<div class="orb"><div class="mist"></div><div class="mist two2"></div><div class="dust"></div><b>2027</b><div class="shine"></div></div>' +
+    '<svg class="stand" viewBox="0 0 200 60"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0ad"/><stop offset=".45" stop-color="#e0a820"/><stop offset="1" stop-color="#7a5208"/></linearGradient></defs>' +
+    '<path fill="url(#gold)" d="M45 4q55 22 110 0l8 18q-12 9-25 12l14 14q4 8-8 8H56q-12 0-8-8l14-14q-13-3-25-12z"/><circle cx="100" cy="32" r="7" fill="#ff5d8f" stroke="#fff0ad" stroke-width="2"/></svg>';
+  for (let i = 0; i < 26; i++) {
+    const d = stage.querySelector(".dust").appendChild(document.createElement("span"));
+    d.style.cssText = `left:${10 + Math.random() * 80}%;top:${10 + Math.random() * 80}%;animation-delay:${-Math.random() * 3}s`;
+  }
+  const hint = el("p", "Niyat qil va sharni bos ✨");
+  const out = el("div", "");
+  const orb = stage.querySelector(".orb");
+  let busy = false;
+  const reveal = () => {
+    if (busy) return;
+    busy = true; out.innerHTML = ""; stage.classList.add("magic"); hint.textContent = "Yulduzlar so'ylayapti...";
+    const my = screenNo;
+    setTimeout(() => {
+      if (my !== screenNo) return;
+      busy = false; stage.classList.remove("magic"); hint.textContent = "Bu shunchaki hazil bashorat 🙂";
+      showFate(out);
+    }, 2200);
+  };
+  orb.onclick = () => { blip(); reveal(); };
+  el("button", "🔮 Bashoratni ochish", "main").onclick = reveal;
+  el("button", "🏠 Bosh sahifa").onclick = leave;
+}
+let lastFate = "";
+function showFate(out) {
+  // Ketma-ket bir xil tur chiqmaydi
+  const [icon, title, color, texts] = pick(FATE.filter(f => f[1] !== lastFate)), text = pick(texts);
+  lastFate = title;
+  const stars = 4 + (Math.random() < 0.5 ? 1 : 0), number = 1 + Math.floor(Math.random() * 27), [shade, hex] = pick(LUCKY);
+  out.innerHTML = `<div class="fate" style="--c:${color}"><div class="seal">${icon}</div><h2></h2><p class="words"></p>` +
+    `<div class="rate">${"★".repeat(stars)}<span>${"★".repeat(5 - stars)}</span></div>` +
+    `<div class="chips"><div>Omadli son<b>${number}</b></div><div>Omadli rang<b><i style="background:${hex}"></i>${shade}</b></div></div></div>`;
+  out.querySelector("h2").textContent = title;
+  out.querySelector(".words").textContent = text;
+  const send = document.createElement("button");
+  send.textContent = "📨 Do'stga yuborish";
+  send.onclick = () => {
+    const link = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/dostlik_yulduzi_bot") +
+      "&text=" + encodeURIComponent(`🔮 Mening 2027 bashoratim\n${icon} ${title}: ${text}\n\nO'zingnikini ham bilib ko'r!`);
+    if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else window.open(link);
+  };
+  out.appendChild(send);
+  out.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 /* ---------- Chempionlar ---------- */
