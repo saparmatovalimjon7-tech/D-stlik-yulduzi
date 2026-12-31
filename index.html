@@ -109,8 +109,14 @@ body{padding-bottom:76px}
 .spark{position:fixed;z-index:20;pointer-events:none;font-size:16px;margin:-10px;animation:spark .6s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.3) rotate(180deg);opacity:0}}
 #app.card button#mode,#mode{position:fixed;right:124px;bottom:12px;z-index:10;width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:22px;background:#1a1340cc;border:2px solid #ffd54a;box-shadow:0 0 14px #ffd54a99}
-.fire{position:fixed;width:6px;height:6px;border-radius:50%;z-index:30;pointer-events:none;animation:spark 1.2s ease-out forwards}
-.banner{position:fixed;left:8px;right:8px;top:35%;z-index:31;pointer-events:none;font-size:30px;font-weight:800;color:#ffd54a;text-shadow:0 0 12px #000,0 0 4px #000;animation:pop .8s ease-out}
+.show{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 100%,#2a1763ee,#05061aee 70%);animation:fadein .5s}
+.show canvas{position:absolute;inset:0;width:100%;height:100%}
+.greet{position:absolute;left:0;right:0;top:40%;pointer-events:none;animation:greet 1.4s 1.2s cubic-bezier(.2,1.5,.4,1) both}
+.greet b{display:block;font-size:min(27vw,120px);line-height:1;font-weight:900;background:linear-gradient(180deg,#fffbe0 10%,#ffd54a 45%,#ff9d00 60%,#fff0ad 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffb300aa)}
+.greet span{display:block;margin-top:8px;font-size:min(8vw,34px);font-weight:800;color:#fff;text-shadow:0 0 10px #ff5d8f,0 0 26px #7c5cff}
+.show small{position:absolute;left:0;right:0;bottom:26px;color:#ffffff80;font-size:13px}
+@keyframes fadein{from{opacity:0}}
+@keyframes greet{from{opacity:0;transform:scale(.3)}}
 .stage{position:relative;max-width:420px;margin:12px auto;padding:30px 0 14px;border-radius:28px;overflow:hidden;border:2px solid #ffd54a88;background:radial-gradient(circle at 50% 35%,#35207a,#140d3a 60%,#080620);box-shadow:0 14px 34px #0007,inset 0 0 40px #7c5cff55}
 .orb{position:relative;width:min(220px,62vw);aspect-ratio:1;margin:0 auto;border-radius:50%;overflow:hidden;z-index:2;cursor:pointer;background:radial-gradient(circle at 50% 60%,#5b2bbf,#1c0f52 75%);box-shadow:0 0 30px 8px #9a6bff99,0 0 80px 20px #5d3fd366,inset 0 -18px 40px #0009,inset 0 0 26px #c9b2ff;animation:float 3.2s ease-in-out infinite}
 .orb .mist{position:absolute;inset:-20%;border-radius:50%;filter:blur(16px);opacity:.8;background:conic-gradient(#ff5d8f00,#ff5d8fcc,#7c5cff00,#4ec5ffcc,#ff5d8f00,#ffd54a88,#ff5d8f00);animation:spin 9s linear infinite}
@@ -296,24 +302,106 @@ document.getElementById("song").onclick = () => {
 
 // Yangi yilgacha sanoq (telefon vaqti bo'yicha)
 // Yarim tunda salyut (sanoqni bosib sinab ko'rsa ham bo'ladi)
-let celebrated = false;
+let celebrated = false, firing = false;
+const FIRE_MS = 16000;
+// Portlash va raketa ovozi (ovoz o'chirilgan bo'lsa chalinmaydi)
+function boom(kind) {
+  if (!sound || !audio) return;
+  const t = audio.currentTime;
+  if (kind === "whistle") {
+    const osc = audio.createOscillator(), vol = audio.createGain();
+    osc.frequency.setValueAtTime(400, t); osc.frequency.exponentialRampToValueAtTime(1300, t + .7);
+    vol.gain.setValueAtTime(.025, t); vol.gain.exponentialRampToValueAtTime(.001, t + .7);
+    osc.connect(vol).connect(audio.destination); osc.start(t); osc.stop(t + .72);
+    return;
+  }
+  const size = audio.sampleRate * .9, buffer = audio.createBuffer(1, size, audio.sampleRate), data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 3);
+  const src = audio.createBufferSource(), low = audio.createBiquadFilter(), vol = audio.createGain();
+  src.buffer = buffer; low.type = "lowpass"; low.frequency.value = 900; vol.gain.value = .5;
+  src.connect(low).connect(vol).connect(audio.destination); src.start(t);
+}
 function fireworks() {
-  const banner = document.createElement("div");
-  banner.className = "banner"; banner.textContent = "🎉 Yangi yil muborak! 🎄";
-  document.body.appendChild(banner);
-  const colors = ["#ff5d73","#ffd54a","#4ade80","#60a5fa","#d88bff","#ffffff"];
-  let n = 0;
-  const burst = () => {
-    const x = 10 + Math.random() * 80, y = 10 + Math.random() * 55, color = colors[n % colors.length];
-    for (let i = 0; i < 22; i++) {
-      const d = document.createElement("span"), a = i * Math.PI / 11, far = 60 + Math.random() * 60;
-      d.className = "fire";
-      d.style.cssText = `left:${x}%;top:${y}%;background:${color};box-shadow:0 0 8px 2px ${color};--x:${Math.cos(a) * far}px;--y:${Math.sin(a) * far}px`;
-      document.body.appendChild(d); setTimeout(() => d.remove(), 1300);
-    }
-    if (++n < 30) setTimeout(burst, 350); else banner.remove();
+  if (firing) return;
+  firing = true;
+  const show = document.createElement("div");
+  show.className = "show";
+  show.innerHTML = '<canvas></canvas><div class="greet"><b>2027</b><span>Yangi yil muborak!</span></div><small>Yopish uchun bos</small>';
+  document.body.appendChild(show);
+  const canvas = show.firstChild, g = canvas.getContext("2d");
+  const ratio = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
+  canvas.width = W * ratio; canvas.height = H * ratio; g.scale(ratio, ratio);
+  const HUES = [350, 45, 140, 200, 280, 320, 25, 180];
+  const rockets = [], sparks = [], flashes = [];
+  let next = 0, count = 0, last = performance.now();
+  const start = last;
+  const launch = () => {
+    const x = W * (.15 + Math.random() * .7), top = H * (.12 + Math.random() * .4);
+    rockets.push({ x, y: H, top, vy: -Math.sqrt(2 * 420 * (H - top)), hue: HUES[count % HUES.length], kind: count % 5 });
+    count++; boom("whistle");
   };
-  burst();
+  // Turli shakllar: shar, halqa, yurak, yulduz, majnuntol
+  const burst = r => {
+    const n = r.kind === 4 ? 70 : 90, speed = 130 + Math.random() * 70;
+    for (let k = 0; k < n; k++) {
+      const a = k * Math.PI * 2 / n;
+      let vx = Math.cos(a), vy = Math.sin(a), f = 1;
+      if (r.kind === 0) f = .25 + Math.random() * .85;
+      if (r.kind === 2) { vx = Math.pow(Math.sin(a), 3); vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; }
+      if (r.kind === 3) f = .55 + .45 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3);
+      if (r.kind === 4) f = .4 + Math.random() * .6;
+      const willow = r.kind === 4;
+      sparks.push({ x: r.x, y: r.y, vx: vx * f * speed, vy: vy * f * speed, life: 1,
+        fade: willow ? .42 : .6 + Math.random() * .25, pull: willow ? 75 : 45,
+        hue: willow ? 42 : r.hue + (k % 3) * 14, light: k % 7 === 0 ? 90 : 62 });
+    }
+    flashes.push({ x: r.x, y: r.y, hue: r.hue, life: 1 });
+    boom("bang");
+  };
+  const stop = () => { if (!firing) return; firing = false; show.remove(); };
+  show.onclick = stop;
+  const frame = now => {
+    if (!firing) return;
+    const dt = Math.min((now - last) / 1000, .05), age = now - start;
+    last = now;
+    if (age < FIRE_MS - 3500 && age >= next) {
+      launch();
+      if (age > FIRE_MS - 6500) { launch(); launch(); }
+      next = age + 450 + Math.random() * 350;
+    }
+    // Eski chizilganlarni asta o'chirib, iz qoldiramiz
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "lighter";
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i];
+      f.life -= dt * 3.5;
+      if (f.life <= 0) { flashes.splice(i, 1); continue; }
+      const glow = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, 130);
+      glow.addColorStop(0, `hsla(${f.hue},100%,70%,${f.life * .28})`); glow.addColorStop(1, "transparent");
+      g.fillStyle = glow; g.fillRect(f.x - 130, f.y - 130, 260, 260);
+    }
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.vy += 420 * dt; r.y += r.vy * dt;
+      g.fillStyle = "#ffe9a8"; g.beginPath(); g.arc(r.x + Math.sin(r.y / 14) * 1.5, r.y, 2.6, 0, 7); g.fill();
+      if (r.vy >= -30) { rockets.splice(i, 1); burst(r); }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.life -= p.fade * dt;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      p.vx *= 1 - 1.3 * dt; p.vy = p.vy * (1 - 1.3 * dt) + p.pull * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      // So'nish oldidan miltillaydi
+      if (p.life < .35 && Math.random() < .4) continue;
+      g.fillStyle = `hsla(${p.hue},100%,${p.light}%,${p.life})`;
+      g.beginPath(); g.arc(p.x, p.y, 1.2 + p.life * 1.4, 0, 7); g.fill();
+    }
+    if (age > FIRE_MS) return stop();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 document.getElementById("timer").onclick = fireworks;
 function tick() {
